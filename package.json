@@ -11,7 +11,11 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "check": "node --check src/index.js && node --check src/app.js",
-    "health": "node scripts/health-check.js"
+    "health": "node scripts/health-check.js",
+    "pm2:start": "pm2 start ecosystem.config.cjs --env production",
+    "pm2:reload": "pm2 reload verapay-api",
+    "pm2:logs": "pm2 logs verapay-api",
+    "pm2:stop": "pm2 stop verapay-api"
   },
   "keywords": [
     "verapay",

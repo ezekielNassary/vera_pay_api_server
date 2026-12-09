@@ -10,6 +10,10 @@ const app = buildApp();
 const server = app.listen(config.port, () => {
   logger.info(`${config.appName} API listening on http://127.0.0.1:${config.port} (${config.env})`);
   logger.info(`Health check: http://127.0.0.1:${config.port}/health`);
+
+  // Tells PM2 (wait_ready: true) that this process can take traffic. Without it
+  // a reload would route requests to a process that is still binding the port.
+  if (typeof process.send === 'function') process.send('ready');
 });
 
 server.keepAliveTimeout = 65000;

@@ -130,6 +130,8 @@ verapay/
 │   ├── middleware/error.js   # not-found + central error handler
 │   └── utils/                # logger, ApiError
 ├── scripts/health-check.js   # npm run health
+├── ecosystem.config.cjs      # PM2 process definition for the VPS
+├── logs/                     # PM2 output (gitignored except .gitkeep)
 └── .env.example
 ```
 
@@ -144,6 +146,83 @@ verapay/
   are verified before crediting a wallet, and crediting happens once.
 - Vendors can only read their own merchant scope; admin-only actions are gated
   by role checks.
+
+## Deploy on a VPS (PM2)
+
+Prerequisites on the server: Node 20 or 22 LTS (`engines` caps at <23), MySQL 8,
+and PM2 (`sudo npm install -g pm2`).
+
+```bash
+git clone <repo-url> /var/www/verapay && cd /var/www/verapay
+cp .env.example .env          # production DB credentials, then: chmod 600 .env
+npm ci --omit=dev
+mkdir -p logs
+pm2 start ecosystem.config.cjs --env production
+pm2 save                      # survive reboots
+pm2 startup systemd -u "$USER" --hp "$HOME"   # run the command it prints
+```
+
+`ecosystem.config.cjs` pins the process name (`verapay-api`), fork mode with one
+instance, a 400 MB memory ceiling, `max_restarts: 10` inside `min_uptime: 10s`
+so a config error stops instead of looping, `wait_ready` against the ready
+signal sent from `src/index.js`, and a 10 s `kill_timeout` matching the app's
+graceful shutdown.
+
+**Config split:** deployment settings (NODE_ENV, PORT, log paths) live in the
+ecosystem file; secrets stay in `.env` on the server. dotenv never overwrites an
+existing `process.env` key, so PM2's values win when both define one. The default
+`env` block is production, so a forgotten `--env` flag cannot leak development
+error messages; use `--env development` for a local PM2 run.
+
+### Day-to-day
+
+```bash
+pm2 reload verapay-api       # zero-downtime: new process must report ready
+pm2 logs verapay-api --lines 100
+pm2 monit
+pm2 describe verapay-api
+```
+
+Deploys: `git pull && npm ci --omit=dev && pm2 reload verapay-api`.
+
+Log rotation (PM2's own files grow forever otherwise):
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 20M
+pm2 set pm2-logrotate:retain 14
+```
+
+### nginx in front
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name api.verapay.co.tz;
+
+    # ... ssl_certificate lines / certbot ...
+
+    location / {
+        proxy_pass http://127.0.0.1:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 65s;   # matches server.keepAliveTimeout
+    }
+}
+```
+
+The app sets `trust proxy` to 1, so client IPs and rate limiting see the real
+caller. Point an external monitor (UptimeRobot, Better Stack) at
+`https://api.verapay.co.tz/health` — liveness only, so a database outage does
+not page you as a dead server. Use `/health/ready` for a real-alerting check.
+
+If the VPS is on a newer Node major, pin it: `nvm install 22 && nvm use 22`, and
+`pm2 start ... --interpreter $(which node)` or set `interpreter` in the
+ecosystem file. Dependency and ABI surprises on unsupported majors are the usual
+cause of "works locally, dies on the server".
 
 ## Roadmap (guide sections)
 
