@@ -180,6 +180,16 @@ pm2 reload ecosystem.config.cjs --env production && pm2 save
 `pm2 reload verapay-merchant` on its own only restarts the process — it keeps
 serving the old `dist/`. Always rebuild before reloading a portal.
 
+**Never run `pm2 delete all` on a shared VPS.** It removes every process in the
+PM2 daemon, including unrelated projects hosted on the same box. To re-register a
+single app whose `script` path changed, scope the delete:
+
+```bash
+pm2 delete verapay-web                  # one app only
+pm2 start ecosystem.config.cjs --env production
+pm2 save
+```
+
 ### Checks
 
 ```bash
