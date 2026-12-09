@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -36,13 +37,24 @@ const buildApp = () => {
     stream: { write: (line) => logger.info(line.trim()) },
   }));
 
-  app.get('/', (req, res) => {
+  // Status dashboard: tiny, dependency-free page that polls /health/ready.
+  app.use(express.static(path.join(__dirname, 'public'), {
+    index: 'index.html',
+    etag: true,
+    maxAge: config.isProduction ? '1h' : 0,
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+    },
+  }));
+
+  app.get('/api/v1/status', (req, res) => {
     res.json({
       service: config.appName,
       version: config.version,
+      status: 'ok',
       message: 'VeraPay API is running',
-      docs: '/api/v1',
       health: '/health',
+      dashboard: '/',
     });
   });
 

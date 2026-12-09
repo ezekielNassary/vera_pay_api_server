@@ -51,6 +51,21 @@ reports the outage through `/health/ready` instead of crashing.
 > (`DB_SSL=true`). Without one of them the driver fails with
 > `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`.
 
+## Status dashboard
+
+`GET /` serves a small self-contained page (no build step, no dependencies):
+
+- Three green dots that fade in sequence while the API answers; amber when
+  degraded, red when unreachable, and they slow down when offline.
+- **Session uptime** counted from the moment the page loaded (client-side, keeps
+  ticking even if the API stops responding).
+- Database latency, server uptime and last-checked time, refreshed by polling
+  `/health/ready` every 5 seconds.
+
+The script lives in `src/public/status.js` rather than inline because helmet's
+CSP (`script-src 'self'`) blocks inline scripts — the page silently stays on
+"Checking status…" if it is inlined.
+
 ## Health endpoints
 
 | Endpoint | Purpose | Behaviour |
@@ -81,7 +96,9 @@ traffic, so a database outage drains traffic without restarting healthy pods.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /` | Service banner (name, version, links) |
+| `GET /` | Status dashboard (HTML) |
+| `GET /status.js` | Dashboard script |
+| `GET /api/v1/status` | Service banner as JSON |
 | `GET /api/v1` | API root; feature routers mount here |
 
 Every response carries an `x-request-id` header (client value echoed, otherwise
@@ -109,6 +126,7 @@ verapay/
 │   ├── config/index.js       # env loading + validation
 │   ├── db/pool.js            # lazy mysql2 pool, ping(), query(), close()
 │   ├── routes/health.js      # health endpoints
+│   ├── public/               # status dashboard (index.html + status.js)
 │   ├── middleware/error.js   # not-found + central error handler
 │   └── utils/                # logger, ApiError
 ├── scripts/health-check.js   # npm run health
