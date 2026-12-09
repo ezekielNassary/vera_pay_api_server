@@ -85,8 +85,19 @@ sudo cp deploy/nginx.verapay.conf /etc/nginx/sites-available/verapay
 sudo ln -sf /etc/nginx/sites-available/verapay /etc/nginx/sites-enabled/verapay
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d verapay.co.tz -d www.verapay.co.tz -d api.verapay.co.tz
+sudo certbot --nginx --redirect -d verapay.co.tz -d www.verapay.co.tz -d api.verapay.co.tz
 ```
+
+The shipped config is **HTTP-only on purpose**. nginx aborts `nginx -t` with
+`no "ssl_certificate" is defined for the "listen ... ssl" directive` if you add
+443 blocks before a certificate exists, and certbot cannot run while the config
+is failing — a deadlock. So: deploy port 80 blocks, `nginx -t`, reload, then let
+`certbot --nginx` add the TLS blocks and the HTTP→HTTPS redirect in place.
+
+After certbot has rewritten `/etc/nginx/sites-available/verapay`, do not copy the
+repo file over it again — that would delete the certificate lines. Edit
+`/etc/nginx/sites-available/verapay` directly from then on, and treat the repo
+copy as the starting point for a fresh server.
 
 DNS before certbot, or it fails validation:
 
@@ -142,6 +153,8 @@ curl -s https://api.verapay.co.tz/api/v1/status
 | Site loads, old content | `dist/` not rebuilt before `pm2 reload verapay-web` |
 | `EADDRINUSE` on start | A stray process still holds 3100/3101: `ss -lntp \| grep -E '310[01]'` |
 | certbot: challenge failed | DNS not pointing at this server, or port 80 blocked by the firewall |
+| `no "ssl_certificate" is defined for the "listen ... ssl"` | The config has 443 blocks before a certificate exists — deploy the HTTP-only file, `nginx -t`, then `certbot --nginx --redirect` |
+| `protocol options redefined for 0.0.0.0:443` | A second `listen 443` block changes options (ssl/http2) — usually a leftover default site; remove `sites-enabled/default` |
 | `verapay.co.tz` shows nginx default page | `sites-enabled/default` still present, or the symlink is missing |
 | API `503` on `/health/ready` | MySQL down or credentials wrong: check `api/.env` and `mysql -u verapay -p verapay_db` |
 | Footer pill says API unreachable | `api.verapay.co.tz` not live yet, or CORS blocked by a proxy stripping headers |
