@@ -10,11 +10,9 @@
     "build:local": "tsc --noEmit && VITE_API_BASE_URL=http://127.0.0.1:3100 vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "start": "node server.cjs"
+    "start": "node ../scripts/static-server.cjs"
   },
   "dependencies": {
-    "compression": "^1.8.2",
-    "express": "^4.19.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

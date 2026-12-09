@@ -3,16 +3,25 @@
 //   pm2 start ecosystem.config.cjs --env production
 //   pm2 save && pm2 startup          # boot persistence on the VPS
 //
-//   verapay-api  -> api/  :3100  (Node/Express, MySQL)
-//   verapay-web  -> web/  :3101  (built Vite site, static files + SPA fallback)
+//   verapay-api       -> api/       :3100  (Express + MySQL)
+//   verapay-web       -> web/       :3101  (marketing site, verapay.co.tz)
+//   verapay-merchant  -> merchant/  :3102  (merchant.verapay.co.tz)
+//   verapay-admin     -> admin/     :3103  (admin.verapay.co.tz)
 //
-// nginx proxies api.verapay.co.tz -> 3100 and verapay.co.tz -> 3101, so neither
-// port is exposed to the internet directly.
+// The three front-ends all run scripts/static-server.cjs with a different cwd and
+// PORT, so cache headers, SPA fallback and the ready signal stay identical.
+//
+// nginx proxies each hostname to its loopback port, so nothing is exposed
+// directly:
+//   verapay.co.tz          -> 3101
+//   merchant.verapay.co.tz -> 3102
+//   admin.verapay.co.tz    -> 3103
+//   api.verapay.co.tz      -> 3100
 //
 // Operational notes:
 //   - `pm2 reload verapay-web` only picks up a *new build*. Rebuild first:
 //       npm --prefix web run build && pm2 reload verapay-web
-//   - Both apps send process.send('ready'), which is what wait_ready waits for.
+//   - Every app sends process.send('ready'), which is what wait_ready waits for.
 
 const path = require('path');
 
@@ -51,14 +60,40 @@ module.exports = {
       ...shared,
       name: 'verapay-web',
       cwd: path.join(__dirname, 'web'),
-      script: 'server.cjs',
+      script: path.join(__dirname, 'scripts', 'static-server.cjs'),
       interpreter: 'node',
       exec_mode: 'fork',
       instances: 1,
       max_memory_restart: '200M',
-      env: { NODE_ENV: 'production', PORT: 3101 },
-      env_production: { NODE_ENV: 'production', PORT: 3101 },
-      env_development: { NODE_ENV: 'development', PORT: 3101 },
+      env: { NODE_ENV: 'production', PORT: 3101, APP_NAME: 'verapay-web' },
+      env_production: { NODE_ENV: 'production', PORT: 3101, APP_NAME: 'verapay-web' },
+      env_development: { NODE_ENV: 'development', PORT: 3101, APP_NAME: 'verapay-web' },
+    },
+    {
+      ...shared,
+      name: 'verapay-merchant',
+      cwd: path.join(__dirname, 'merchant'),
+      script: path.join(__dirname, 'scripts', 'static-server.cjs'),
+      interpreter: 'node',
+      exec_mode: 'fork',
+      instances: 1,
+      max_memory_restart: '200M',
+      env: { NODE_ENV: 'production', PORT: 3102, APP_NAME: 'verapay-merchant' },
+      env_production: { NODE_ENV: 'production', PORT: 3102, APP_NAME: 'verapay-merchant' },
+      env_development: { NODE_ENV: 'development', PORT: 3102, APP_NAME: 'verapay-merchant' },
+    },
+    {
+      ...shared,
+      name: 'verapay-admin',
+      cwd: path.join(__dirname, 'admin'),
+      script: path.join(__dirname, 'scripts', 'static-server.cjs'),
+      interpreter: 'node',
+      exec_mode: 'fork',
+      instances: 1,
+      max_memory_restart: '200M',
+      env: { NODE_ENV: 'production', PORT: 3103, APP_NAME: 'verapay-admin' },
+      env_production: { NODE_ENV: 'production', PORT: 3103, APP_NAME: 'verapay-admin' },
+      env_development: { NODE_ENV: 'development', PORT: 3103, APP_NAME: 'verapay-admin' },
     },
   ],
 

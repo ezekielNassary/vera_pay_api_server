@@ -2,20 +2,25 @@
   "name": "verapay-monorepo",
   "private": true,
   "version": "0.1.0",
-  "description": "VeraPay payment network - API (api/) and marketing site (web/), deployed together",
+  "description": "VeraPay payment network - api, marketing site, merchant portal and admin portal",
   "scripts": {
-    "install:all": "npm --prefix api ci && npm --prefix web ci",
-    "build": "npm --prefix web run build",
-    "typecheck": "npm --prefix web run typecheck",
+    "install:all": "npm --prefix api ci && npm --prefix web ci && npm --prefix merchant ci && npm --prefix admin ci",
+    "build": "npm --prefix web run build && npm --prefix merchant run build && npm --prefix admin run build",
     "start:api": "npm --prefix api start",
     "start:web": "npm --prefix web start",
+    "start:merchant": "npm --prefix merchant start",
+    "start:admin": "npm --prefix admin start",
     "health": "npm --prefix api run health",
     "pm2:start": "pm2 start ecosystem.config.cjs --env production",
     "pm2:reload": "pm2 reload ecosystem.config.cjs --env production && pm2 save",
     "pm2:logs": "pm2 logs",
-    "pm2:stop": "pm2 stop verapay-api verapay-web"
+    "pm2:stop": "pm2 stop verapay-api verapay-web verapay-merchant verapay-admin"
   },
   "engines": {
     "node": ">=20 <23"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.19.2"
   }
 }

@@ -1,0 +1,29 @@
+{
+  "name": "verapay-merchant",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "VeraPay merchant dashboard - merchant.verapay.co.tz",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "start": "node ../scripts/static-server.cjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.9.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=20 <23"
+  }
+}
