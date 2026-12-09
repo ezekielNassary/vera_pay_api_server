@@ -1,0 +1,33 @@
+{
+  "name": "verapay-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "VeraPay marketing site - verapay.co.tz",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:local": "tsc --noEmit && VITE_API_BASE_URL=http://127.0.0.1:3100 vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "start": "node server.cjs"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.19.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^4.17.21",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=20 <23"
+  }
+}

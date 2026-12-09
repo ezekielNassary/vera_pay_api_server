@@ -1,41 +1,21 @@
 {
-  "name": "verapay-server",
+  "name": "verapay-monorepo",
+  "private": true,
   "version": "0.1.0",
-  "description": "VeraPay payment network API - admin, vendor and customer portals, SoundBox devices, wallets and settlements",
-  "main": "src/index.js",
-  "type": "commonjs",
-  "engines": {
-    "node": ">=18 <23"
-  },
+  "description": "VeraPay payment network - API (api/) and marketing site (web/), deployed together",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "check": "node --check src/index.js && node --check src/app.js",
-    "health": "node scripts/health-check.js",
+    "install:all": "npm --prefix api ci && npm --prefix web ci",
+    "build": "npm --prefix web run build",
+    "typecheck": "npm --prefix web run typecheck",
+    "start:api": "npm --prefix api start",
+    "start:web": "npm --prefix web start",
+    "health": "npm --prefix api run health",
     "pm2:start": "pm2 start ecosystem.config.cjs --env production",
-    "pm2:reload": "pm2 reload verapay-api",
-    "pm2:logs": "pm2 logs verapay-api",
-    "pm2:stop": "pm2 stop verapay-api"
+    "pm2:reload": "pm2 reload ecosystem.config.cjs --env production && pm2 save",
+    "pm2:logs": "pm2 logs",
+    "pm2:stop": "pm2 stop verapay-api verapay-web"
   },
-  "keywords": [
-    "verapay",
-    "payments",
-    "wallet",
-    "nfc",
-    "soundbox",
-    "selcom"
-  ],
-  "author": "Ezekiel Nassary",
-  "license": "ISC",
-  "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "helmet": "^7.1.0",
-    "morgan": "^1.10.0",
-    "mysql2": "^3.10.2"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.4"
+  "engines": {
+    "node": ">=20 <23"
   }
 }
